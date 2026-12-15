@@ -1,38 +1,61 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, ImageOff, Terminal, X } from "lucide-react";
-import type { Project } from "@/data/projects";
+import { Check, Images, MousePointerClick, Play, Terminal, X, type LucideIcon } from "lucide-react";
+import type { Project, ProjectTab } from "@/data/projects";
 import { accentBg } from "@/lib/accent";
 import { cn } from "@/lib/cn";
 import { Tag } from "@/components/ui/Tag";
+import { VideoPanel } from "@/components/projects/VideoPanel";
+import { DemoPanel } from "@/components/projects/DemoPanel";
+import { GalleryPanel } from "@/components/projects/GalleryPanel";
 
 interface Props {
   project: Project | null;
+  /** aba que deve abrir primeiro (ex.: "demo" quando clicou em "Testar demo") */
+  initialTab?: ProjectTab;
   onClose: () => void;
 }
 
-export function ProjectModal({ project, onClose }: Props) {
+export function ProjectModal({ project, initialTab, onClose }: Props) {
   return (
     <AnimatePresence>
-      {project && <ModalContent key={project.id} project={project} onClose={onClose} />}
+      {project && <ModalContent key={project.id} project={project} initialTab={initialTab} onClose={onClose} />}
     </AnimatePresence>
   );
 }
 
-function ModalContent({ project, onClose }: { project: Project; onClose: () => void }) {
-  const [current, setCurrent] = useState(0);
+const tabs: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
+  { id: "video", label: "Vídeo", icon: Play },
+  { id: "demo", label: "Testar", icon: MousePointerClick },
+  { id: "fotos", label: "Fotos", icon: Images },
+];
+
+function ModalContent({
+  project,
+  initialTab,
+  onClose,
+}: {
+  project: Project;
+  initialTab?: ProjectTab;
+  onClose: () => void;
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const total = project.images.length;
 
-  const prev = () => setCurrent((c) => (c - 1 + total) % total);
-  const next = () => setCurrent((c) => (c + 1) % total);
+  const available: Record<ProjectTab, boolean> = {
+    video: (project.videos?.length ?? 0) > 0,
+    demo: Boolean(project.demo),
+    fotos: project.images.length > 0,
+  };
 
-  // Esc fecha, setas navegam, trava a rolagem do fundo e foca no botão fechar
+  // abre na aba pedida; senão, na primeira que tiver conteúdo (vídeo > demo > fotos)
+  const [tab, setTab] = useState<ProjectTab>(
+    initialTab ?? (available.video ? "video" : available.demo ? "demo" : "fotos"),
+  );
+
+  // Esc fecha, trava a rolagem do fundo e foca no botão fechar
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (total > 1 && e.key === "ArrowLeft") setCurrent((c) => (c - 1 + total) % total);
-      if (total > 1 && e.key === "ArrowRight") setCurrent((c) => (c + 1) % total);
     };
     const previousFocus = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
@@ -46,7 +69,14 @@ function ModalContent({ project, onClose }: { project: Project; onClose: () => v
       window.removeEventListener("keydown", onKey);
       previousFocus?.focus();
     };
-  }, [onClose, total]);
+  }, [onClose]);
+
+  const facts = [
+    { label: "Status", value: project.status },
+    { label: "Tipo", value: project.context },
+    { label: "Equipe", value: project.team },
+    { label: "Meu papel", value: project.role },
+  ].filter((f): f is { label: string; value: string } => Boolean(f.value));
 
   return (
     <motion.div
@@ -65,9 +95,14 @@ function ModalContent({ project, onClose }: { project: Project; onClose: () => v
         animate={{ y: 0, opacity: 1, rotate: 0 }}
         exit={{ y: 40, opacity: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 24 }}
-        className="neo-box shadow-brutal-lg relative max-h-[92vh] w-full max-w-3xl overflow-y-auto bg-surface text-ink"
+        className="neo-box shadow-brutal-lg relative max-h-[92vh] w-full max-w-5xl overflow-y-auto bg-surface text-ink"
       >
-        <div className={cn("flex items-start justify-between gap-4 border-b-3 border-ink p-5", accentBg[project.accent])}>
+        <div
+          className={cn(
+            "sticky top-0 z-10 flex items-start justify-between gap-4 border-b-3 border-ink p-5",
+            accentBg[project.accent],
+          )}
+        >
           <div className="text-neo-black">
             <p className="text-xs font-bold uppercase">{project.category}</p>
             <h3 id="modal-title" className="text-3xl font-bold uppercase leading-none tracking-tight sm:text-4xl">
@@ -85,104 +120,107 @@ function ModalContent({ project, onClose }: { project: Project; onClose: () => v
           </button>
         </div>
 
-        <div className="space-y-5 p-5">
-          {/* galeria */}
-          {total > 0 ? (
-            <div>
-              <div className="relative border-3 border-ink bg-paper">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.img
-                    key={project.images[current]}
-                    src={project.images[current]}
-                    alt={`${project.title} — imagem ${current + 1} de ${total}`}
-                    width={1200}
-                    height={900}
-                    className="aspect-[4/3] w-full object-contain"
-                    initial={{ opacity: 0, x: 24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -24 }}
-                    transition={{ duration: 0.18 }}
-                  />
-                </AnimatePresence>
+        <div className="space-y-8 p-5 sm:p-6">
+          {/* mídia: vídeo, demo e fotos */}
+          <div>
+            <div role="tablist" aria-label="Conteúdo do projeto" className="mb-4 flex flex-wrap gap-3">
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`tab-${id}`}
+                  aria-selected={tab === id}
+                  aria-controls="project-panel"
+                  onClick={() => setTab(id)}
+                  className={cn(
+                    "neo-press shadow-brutal-sm inline-flex items-center gap-2 border-3 border-ink px-4 py-2 text-sm font-bold uppercase",
+                    tab === id ? "bg-neo-yellow text-neo-black" : "bg-surface text-ink",
+                    !available[id] && tab !== id && "border-dashed opacity-70",
+                  )}
+                >
+                  <Icon size={16} strokeWidth={3} aria-hidden="true" />
+                  {label}
+                  {!available[id] && <span className="text-[10px] font-medium normal-case">em breve</span>}
+                </button>
+              ))}
+            </div>
 
-                {total > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={prev}
-                      aria-label="Imagem anterior"
-                      className="neo-box neo-press shadow-brutal-sm absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-neo-yellow text-neo-black"
-                    >
-                      <ChevronLeft size={22} strokeWidth={3} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={next}
-                      aria-label="Próxima imagem"
-                      className="neo-box neo-press shadow-brutal-sm absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-neo-yellow text-neo-black"
-                    >
-                      <ChevronRight size={22} strokeWidth={3} />
-                    </button>
-                  </>
-                )}
-              </div>
+            <div role="tabpanel" id="project-panel" aria-labelledby={`tab-${tab}`}>
+              {tab === "video" && <VideoPanel project={project} />}
+              {tab === "demo" && <DemoPanel project={project} />}
+              {tab === "fotos" && <GalleryPanel project={project} />}
+            </div>
+          </div>
 
-              {total > 1 && (
-                <ul className="mt-3 grid grid-cols-4 gap-3">
-                  {project.images.map((src, i) => (
-                    <li key={src}>
-                      <button
-                        type="button"
-                        onClick={() => setCurrent(i)}
-                        aria-label={`Ver imagem ${i + 1}`}
-                        aria-current={i === current}
-                        className={cn(
-                          "block w-full border-3 border-ink transition-opacity",
-                          i === current ? "opacity-100 shadow-brutal-sm" : "opacity-50 hover:opacity-100",
-                        )}
-                      >
-                        <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                      </button>
+          {/* informações */}
+          <div className="grid gap-8 md:grid-cols-[1.5fr_1fr]">
+            <div className="space-y-7">
+              <section>
+                <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">Sobre o projeto</h4>
+                <p className="max-w-[70ch] text-base font-medium leading-relaxed sm:text-lg">
+                  {project.details ?? project.description}
+                </p>
+              </section>
+
+              {project.features && project.features.length > 0 && (
+                <section>
+                  <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">O que ele faz</h4>
+                  <ul className="space-y-2.5">
+                    {project.features.map((feature) => (
+                      <li key={feature} className="flex gap-3 text-base font-medium">
+                        <span
+                          className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border-2 border-ink bg-neo-lime text-neo-black"
+                          aria-hidden="true"
+                        >
+                          <Check size={12} strokeWidth={4} />
+                        </span>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+
+            <aside className="space-y-7">
+              {facts.length > 0 && (
+                <section>
+                  <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">Ficha</h4>
+                  <dl className="space-y-3">
+                    {facts.map((fact) => (
+                      <div key={fact.label}>
+                        <dt className="text-xs font-bold uppercase opacity-70">{fact.label}</dt>
+                        <dd className="text-base font-bold">{fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
+
+              <section>
+                <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">Tecnologias</h4>
+                <ul className="flex flex-wrap gap-2" aria-label="Tecnologias">
+                  {project.tags.map((tag) => (
+                    <li key={tag}>
+                      <Tag accent={project.accent}>{tag}</Tag>
                     </li>
                   ))}
                 </ul>
+              </section>
+
+              {project.githubUrl && (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="neo-press shadow-brutal-sm inline-flex items-center gap-2 border-3 border-ink bg-neo-black px-4 py-2 text-sm font-bold uppercase text-white"
+                >
+                  <Terminal size={16} strokeWidth={2.5} aria-hidden="true" /> Ver código no GitHub
+                </a>
               )}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-2 border-3 border-dashed border-ink p-10 text-center">
-              <ImageOff size={36} aria-hidden="true" />
-              <p className="font-bold uppercase">Mockups em breve</p>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            {project.status && (
-              <span className="border-2 border-ink bg-neo-lime px-2 py-0.5 text-xs font-bold uppercase text-neo-black">
-                {project.status}
-              </span>
-            )}
+            </aside>
           </div>
-
-          <p className="text-base font-medium leading-relaxed sm:text-lg">{project.details ?? project.description}</p>
-
-          <ul className="flex flex-wrap gap-2" aria-label="Tecnologias">
-            {project.tags.map((tag) => (
-              <li key={tag}>
-                <Tag accent={project.accent}>{tag}</Tag>
-              </li>
-            ))}
-          </ul>
-
-          {project.githubUrl && (
-            <a
-              href={project.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="neo-press shadow-brutal-sm inline-flex items-center gap-2 border-3 border-ink bg-neo-black px-4 py-2 text-sm font-bold uppercase text-white"
-            >
-              <Terminal size={16} strokeWidth={2.5} aria-hidden="true" /> Ver código no GitHub
-            </a>
-          )}
         </div>
       </motion.div>
     </motion.div>
