@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Images, MousePointerClick, Play, Terminal, X, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  Images,
+  MousePointerClick,
+  Play,
+  Terminal,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import type { Project, ProjectTab } from "@/data/projects";
 import { accentBg } from "@/lib/accent";
 import { cn } from "@/lib/cn";
@@ -11,7 +19,6 @@ import { GalleryPanel } from "@/components/projects/GalleryPanel";
 
 interface Props {
   project: Project | null;
-  /** aba que deve abrir primeiro (ex.: "demo" quando clicou em "Testar demo") */
   initialTab?: ProjectTab;
   onClose: () => void;
 }
@@ -19,7 +26,14 @@ interface Props {
 export function ProjectModal({ project, initialTab, onClose }: Props) {
   return (
     <AnimatePresence>
-      {project && <ModalContent key={project.id} project={project} initialTab={initialTab} onClose={onClose} />}
+      {project && (
+        <ModalContent
+          key={project.id}
+          project={project}
+          initialTab={initialTab}
+          onClose={onClose}
+        />
+      )}
     </AnimatePresence>
   );
 }
@@ -47,12 +61,11 @@ function ModalContent({
     fotos: project.images.length > 0,
   };
 
-  // abre na aba pedida; senão, na primeira que tiver conteúdo (vídeo > demo > fotos)
   const [tab, setTab] = useState<ProjectTab>(
-    initialTab ?? (available.video ? "video" : available.demo ? "demo" : "fotos"),
+    initialTab ??
+      (available.video ? "video" : available.demo ? "demo" : "fotos"),
   );
 
-  // Esc fecha, trava a rolagem do fundo e foca no botão fechar
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -105,7 +118,10 @@ function ModalContent({
         >
           <div className="text-neo-black">
             <p className="text-xs font-bold uppercase">{project.category}</p>
-            <h3 id="modal-title" className="text-3xl font-bold uppercase leading-none tracking-tight sm:text-4xl">
+            <h3
+              id="modal-title"
+              className="text-3xl font-bold uppercase leading-none tracking-tight sm:text-4xl"
+            >
               {project.title}
             </h3>
           </div>
@@ -121,9 +137,12 @@ function ModalContent({
         </div>
 
         <div className="space-y-8 p-5 sm:p-6">
-          {/* mídia: vídeo, demo e fotos */}
           <div>
-            <div role="tablist" aria-label="Conteúdo do projeto" className="mb-4 flex flex-wrap gap-3">
+            <div
+              role="tablist"
+              aria-label="Conteúdo do projeto"
+              className="mb-4 flex flex-wrap gap-3"
+            >
               {tabs.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -135,29 +154,40 @@ function ModalContent({
                   onClick={() => setTab(id)}
                   className={cn(
                     "neo-press shadow-brutal-sm inline-flex items-center gap-2 border-3 border-ink px-4 py-2 text-sm font-bold uppercase",
-                    tab === id ? "bg-neo-yellow text-neo-black" : "bg-surface text-ink",
+                    tab === id
+                      ? "bg-neo-yellow text-neo-black"
+                      : "bg-surface text-ink",
                     !available[id] && tab !== id && "border-dashed opacity-70",
                   )}
                 >
                   <Icon size={16} strokeWidth={3} aria-hidden="true" />
                   {label}
-                  {!available[id] && <span className="text-[10px] font-medium normal-case">em breve</span>}
+                  {!available[id] && (
+                    <span className="text-[10px] font-medium normal-case">
+                      em breve
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
 
-            <div role="tabpanel" id="project-panel" aria-labelledby={`tab-${tab}`}>
+            <div
+              role="tabpanel"
+              id="project-panel"
+              aria-labelledby={`tab-${tab}`}
+            >
               {tab === "video" && <VideoPanel project={project} />}
               {tab === "demo" && <DemoPanel project={project} />}
               {tab === "fotos" && <GalleryPanel project={project} />}
             </div>
           </div>
 
-          {/* informações */}
           <div className="grid gap-8 md:grid-cols-[1.5fr_1fr]">
             <div className="space-y-7">
               <section>
-                <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">Sobre o projeto</h4>
+                <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">
+                  Sobre o projeto
+                </h4>
                 <p className="max-w-[70ch] text-base font-medium leading-relaxed sm:text-lg">
                   {project.details ?? project.description}
                 </p>
@@ -165,10 +195,15 @@ function ModalContent({
 
               {project.features && project.features.length > 0 && (
                 <section>
-                  <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">O que ele faz</h4>
+                  <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">
+                    O que ele faz
+                  </h4>
                   <ul className="space-y-2.5">
                     {project.features.map((feature) => (
-                      <li key={feature} className="flex gap-3 text-base font-medium">
+                      <li
+                        key={feature}
+                        className="flex gap-3 text-base font-medium"
+                      >
                         <span
                           className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border-2 border-ink bg-neo-lime text-neo-black"
                           aria-hidden="true"
@@ -181,16 +216,68 @@ function ModalContent({
                   </ul>
                 </section>
               )}
+
+              {project.techStack && project.techStack.length > 0 && (
+                <section>
+                  <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">
+                    Como foi construído
+                  </h4>
+                  <ul className="space-y-3">
+                    {project.techStack.map((item) => (
+                      <li
+                        key={item.name}
+                        className="border-2 border-ink bg-surface p-3"
+                      >
+                        <div className="mb-1.5">
+                          <Tag accent={project.accent}>{item.name}</Tag>
+                        </div>
+                        <p className="text-sm font-medium leading-relaxed sm:text-base">
+                          {item.usage}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {project.technicalHighlights &&
+                project.technicalHighlights.length > 0 && (
+                  <section>
+                    <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">
+                      Decisões & destaques técnicos
+                    </h4>
+                    <ul className="space-y-2.5">
+                      {project.technicalHighlights.map((item) => (
+                        <li
+                          key={item}
+                          className="flex gap-3 text-sm font-medium leading-relaxed sm:text-base"
+                        >
+                          <span
+                            className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border-2 border-ink bg-neo-yellow text-neo-black"
+                            aria-hidden="true"
+                          >
+                            <Terminal size={12} strokeWidth={3} />
+                          </span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
             </div>
 
             <aside className="space-y-7">
               {facts.length > 0 && (
                 <section>
-                  <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">Ficha</h4>
+                  <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">
+                    Ficha
+                  </h4>
                   <dl className="space-y-3">
                     {facts.map((fact) => (
                       <div key={fact.label}>
-                        <dt className="text-xs font-bold uppercase opacity-70">{fact.label}</dt>
+                        <dt className="text-xs font-bold uppercase opacity-70">
+                          {fact.label}
+                        </dt>
                         <dd className="text-base font-bold">{fact.value}</dd>
                       </div>
                     ))}
@@ -199,7 +286,9 @@ function ModalContent({
               )}
 
               <section>
-                <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">Tecnologias</h4>
+                <h4 className="mb-3 border-b-3 border-ink pb-1 text-sm font-bold uppercase">
+                  Tecnologias
+                </h4>
                 <ul className="flex flex-wrap gap-2" aria-label="Tecnologias">
                   {project.tags.map((tag) => (
                     <li key={tag}>
@@ -216,7 +305,8 @@ function ModalContent({
                   rel="noopener noreferrer"
                   className="neo-press shadow-brutal-sm inline-flex items-center gap-2 border-3 border-ink bg-neo-black px-4 py-2 text-sm font-bold uppercase text-white"
                 >
-                  <Terminal size={16} strokeWidth={2.5} aria-hidden="true" /> Ver código no GitHub
+                  <Terminal size={16} strokeWidth={2.5} aria-hidden="true" />{" "}
+                  Ver código no GitHub
                 </a>
               )}
             </aside>
